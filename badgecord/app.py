@@ -15,7 +15,7 @@ import cairosvg
 import customtkinter as ctk
 import requests
 from lucide.utils import get_icon
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 from .autodetect import find_tokens
 from .config import Config
@@ -75,6 +75,21 @@ def icon_image(name: str, color: str, size: int = 18) -> ctk.CTkImage:
         pil = Image.open(io.BytesIO(raw))
         _icon_cache[key] = ctk.CTkImage(light_image=pil, dark_image=pil, size=(size, size))
     return _icon_cache[key]
+
+
+def avatar_image(url: str, size: int) -> ctk.CTkImage | None:
+    """Download an avatar and crop it to a real circle with an alpha mask."""
+    try:
+        response = requests.get(url, timeout=5)
+        response.raise_for_status()
+        image = Image.open(io.BytesIO(response.content)).convert("RGBA")
+        image = ImageOps.fit(image, (size, size), method=Image.LANCZOS)
+        mask = Image.new("L", (size, size), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, size, size), fill=255)
+        image.putalpha(mask)
+        return ctk.CTkImage(image, size=(size, size))
+    except Exception:
+        return None
 
 
 def fmt_int(value: float) -> str:
@@ -306,16 +321,9 @@ class OverviewPage(Page):
         
         # Update overview page avatar
         def update_overview_avatar():
-            try:
-                response = requests.get(avatar_url, timeout=5)
-                response.raise_for_status()
-                image = Image.open(io.BytesIO(response.content))
-                image = ImageOps.fit(image, (40, 40), method=Image.LANCZOS)
-                
-                photo = ctk.CTkImage(image, size=(40, 40))
+            photo = avatar_image(avatar_url, 40)
+            if photo:
                 self.app.after(0, lambda: self.overview_avatar.configure(image=photo, text="", fg_color="transparent"))
-            except Exception:
-                pass
         
         threading.Thread(target=update_overview_avatar, daemon=True).start()
         
@@ -1178,17 +1186,9 @@ class BadgeCordApp(ctk.CTk):
             return
         
         def load_avatar():
-            try:
-                response = requests.get(avatar_url, timeout=5)
-                response.raise_for_status()
-                image = Image.open(io.BytesIO(response.content))
-                image = ImageOps.fit(image, (34, 34), method=Image.LANCZOS)
-                
-                photo = ctk.CTkImage(image, size=(34, 34))
-                
-                self.after(0, lambda: self.avatar_label.configure(image=photo, text=""))
-            except Exception:
-                pass
+            photo = avatar_image(avatar_url, 34)
+            if photo:
+                self.after(0, lambda: self.avatar_label.configure(image=photo, text="", fg_color="transparent"))
         
         threading.Thread(target=load_avatar, daemon=True).start()
 
@@ -1314,7 +1314,7 @@ class BadgeCordApp(ctk.CTk):
             short_id = f"{user_id[:6]}...{user_id[-4:]}" if len(user_id) > 12 else user_id
             self.sidebar_meta.configure(text=f"ID {short_id}" if user_id else "Connected", text_color=GREEN)
         else:
-            self.avatar_label.configure(image=icon_image("user", TEXT, 17), text="")
+            self.avatar_label.configure(image=icon_image("user", TEXT, 17), text="", fg_color=SECONDARY)
             self.sidebar_name.configure(text="Not connected")
             self.sidebar_meta.configure(text="Add a token", text_color=MUTED)
 
