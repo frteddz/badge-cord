@@ -1311,7 +1311,8 @@ class BadgeCordApp(ctk.CTk):
             name = profile.get("global_name") or profile.get("username") or "Discord user"
             user_id = str(profile.get("id") or "")
             self.sidebar_name.configure(text=name)
-            self.sidebar_meta.configure(text=f"ID {user_id}" if user_id else "Connected", text_color=GREEN)
+            short_id = f"{user_id[:6]}...{user_id[-4:]}" if len(user_id) > 12 else user_id
+            self.sidebar_meta.configure(text=f"ID {short_id}" if user_id else "Connected", text_color=GREEN)
         else:
             self.avatar_label.configure(image=icon_image("user", TEXT, 17), text="")
             self.sidebar_name.configure(text="Not connected")
