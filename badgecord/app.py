@@ -22,6 +22,7 @@ from .config import Config
 from .fingerprint import generate_fingerprint
 from .games import Game, find_games, load_games, pick_games
 from .paths import data_dir, log_path
+from .rpc import set_presence
 from .science import (
     DiscordAPI,
     GAME_TIME_EPOCH_MS,
@@ -792,6 +793,178 @@ class VarietyPage(Page):
         return count, seconds, named
 
 
+class GameSearch(ctk.CTkFrame):
+    """A searchable game dropdown backed by Discord's detectable catalogue."""
+
+    def __init__(self, master, app, on_select: Callable[[Game], None]) -> None:
+        super().__init__(master, fg_color="transparent")
+        self.app = app
+        self.on_select = on_select
+        self.var = ctk.StringVar()
+        self.entry = ctk.CTkEntry(
+            self,
+            textvariable=self.var,
+            height=34,
+            corner_radius=6,
+            fg_color=FIELD,
+            border_color=BORDER,
+            font=font(11),
+            placeholder_text="Type a game name, for example Outlast",
+        )
+        self.entry.pack(fill="x")
+        self.var.trace_add("write", lambda *_: self._refresh())
+        self.results = ctk.CTkScrollableFrame(
+            self, height=132, fg_color=FIELD, corner_radius=6,
+            scrollbar_button_color=BORDER,
+        )
+        self.results.pack(fill="x", pady=(4, 0))
+        self._refresh()
+
+    def _refresh(self) -> None:
+        for widget in self.results.winfo_children():
+            widget.destroy()
+        query = self.var.get().strip()
+        matches = find_games(self.app.games, query, limit=12) if query else []
+        if not matches:
+            text = "Type a name to search" if not query else "No matching games"
+            ctk.CTkLabel(
+                self.results, text=text, font=font(11), text_color=FAINT, anchor="w"
+            ).pack(fill="x", padx=10, pady=10)
+            return
+        for game in matches:
+            ctk.CTkButton(
+                self.results,
+                text=f"{game.name}   ·   {game.exe}",
+                font=font(11),
+                anchor="w",
+                height=28,
+                corner_radius=4,
+                fg_color="transparent",
+                hover_color=CARD,
+                text_color=TEXT,
+                command=lambda picked=game: self._pick(picked),
+            ).pack(fill="x", padx=4, pady=1)
+
+    def _pick(self, game: Game) -> None:
+        self.var.set(game.name)
+        self.on_select(game)
+
+
+class SpecificPage(Page):
+    def __init__(self, master, app):
+        super().__init__(master, app, "specific")
+        self.header(
+            "Specific Game",
+            "Target one game for playtime, variety, and local Rich Presence.",
+        )
+        self.selected: Game | None = None
+
+        search_card = self.card()
+        search_card.pack(fill="x", padx=24, pady=(0, 12))
+        ctk.CTkLabel(
+            search_card, text="Find a game", font=font(12, "bold"), text_color=TEXT, anchor="w"
+        ).pack(fill="x", padx=16, pady=(14, 8))
+        self.search = GameSearch(search_card, app, self._on_select)
+        self.search.pack(fill="x", padx=16, pady=(0, 16))
+
+        detail = self.card()
+        detail.pack(fill="x", padx=24, pady=(0, 12))
+        detail.grid_columnconfigure(1, weight=1)
+        self.detail_icon = ctk.CTkLabel(
+            detail, text="", image=icon_image("gamepad", ACCENT, 20),
+            width=36, height=36, fg_color=CARD_ALT, corner_radius=6,
+        )
+        self.detail_icon.grid(row=0, column=0, padx=(16, 10), pady=(16, 0), sticky="w")
+        self.detail_title = ctk.CTkLabel(
+            detail, text="No game selected", font=font(14, "bold"), text_color=TEXT, anchor="w"
+        )
+        self.detail_title.grid(row=0, column=1, sticky="w", pady=(16, 0))
+        self.detail_meta = ctk.CTkLabel(
+            detail, text="Search above to pick one.", font=font(11), text_color=MUTED, anchor="w"
+        )
+        self.detail_meta.grid(row=1, column=0, columnspan=2, sticky="w", padx=16, pady=(8, 14))
+
+        actions = self.card()
+        actions.pack(fill="x", padx=24, pady=(0, 12))
+        hours_row = ctk.CTkFrame(actions, fg_color="transparent")
+        hours_row.pack(fill="x", padx=16, pady=(14, 0))
+        hours_row.grid_columnconfigure(1, weight=1)
+        ctk.CTkLabel(
+            hours_row, text="Hours to credit", font=font(11, "bold"), text_color=MUTED
+        ).grid(row=0, column=0, sticky="w")
+        self.hours_var = ctk.StringVar(value="1000")
+        ctk.CTkEntry(
+            hours_row, textvariable=self.hours_var, width=100, height=32,
+            corner_radius=6, fg_color=FIELD, border_color=BORDER, font=font(12, "bold"),
+        ).grid(row=0, column=1, sticky="e")
+        self.claim_button = ctk.CTkButton(
+            actions, text="Claim hours for this game", font=font(11, "bold"),
+            height=36, corner_radius=6, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+            command=self._claim_hours,
+        )
+        self.claim_button.pack(fill="x", padx=16, pady=(10, 6))
+        self.play_button = ctk.CTkButton(
+            actions, text="Mark as played (variety)", font=font(11, "bold"),
+            height=36, corner_radius=6, fg_color=VARIETY, hover_color=VARIETY_HOVER,
+            text_color=BG, command=self._mark_played,
+        )
+        self.play_button.pack(fill="x", padx=16, pady=(0, 6))
+        self.presence_button = ctk.CTkButton(
+            actions, text="Show as playing (local RPC)", font=font(11, "bold"),
+            height=36, corner_radius=6, fg_color=SECONDARY, hover_color=SECONDARY_HOVER,
+            command=self._show_presence,
+        )
+        self.presence_button.pack(fill="x", padx=16, pady=(0, 8))
+        ctk.CTkLabel(
+            actions,
+            text="Local RPC changes your status in the Discord desktop client. "
+                 "It does not credit badges; use the claim buttons for that.",
+            font=font(10), text_color=FAINT, anchor="w", justify="left", wraplength=520,
+        ).pack(fill="x", padx=16, pady=(0, 14))
+        self.set_running(False)
+
+    def on_show(self) -> None:
+        self.search._refresh()
+
+    def _on_select(self, game: Game) -> None:
+        self.selected = game
+        self.detail_title.configure(text=game.name)
+        self.detail_meta.configure(text=f"ID {game.id}   ·   executable {game.exe}")
+        self.set_running(False)
+
+    def _require_game(self) -> Game | None:
+        if self.selected:
+            return self.selected
+        messagebox.showerror("badgecord", "Pick a game from the search results first.")
+        return None
+
+    def _claim_hours(self) -> None:
+        game = self._require_game()
+        if not game:
+            return
+        hours = _to_float(self.hours_var.get(), 0)
+        if hours <= 0:
+            messagebox.showerror("badgecord", "Enter a number of hours greater than zero.")
+            return
+        self.app.claim_named_time(game, hours)
+
+    def _mark_played(self) -> None:
+        game = self._require_game()
+        if game:
+            self.app.claim_named_variety(game)
+
+    def _show_presence(self) -> None:
+        game = self._require_game()
+        if not game:
+            return
+
+        def work() -> None:
+            result = set_presence(game.id, game.name, f"Playing {game.name}")
+            self.app.emit("log", (result, "ok" if "set" in result else "warn"))
+
+        threading.Thread(target=work, daemon=True).start()
+
+
 class SettingsPage(Page):
     def __init__(self, master, app):
         super().__init__(master, app, "settings")
@@ -1103,7 +1276,7 @@ class BadgeCordApp(ctk.CTk):
         sidebar = ctk.CTkFrame(self, width=220, corner_radius=0, fg_color=SIDEBAR)
         sidebar.grid(row=0, column=0, sticky="nsw")
         sidebar.grid_propagate(False)
-        sidebar.grid_rowconfigure(6, weight=1)
+        sidebar.grid_rowconfigure(7, weight=1)
 
         logo = ctk.CTkFrame(sidebar, fg_color="transparent")
         logo.grid(row=0, column=0, sticky="ew", padx=16, pady=(20, 4))
@@ -1135,6 +1308,7 @@ class BadgeCordApp(ctk.CTk):
             ("overview", "house", "Overview"),
             ("time", "clock", "Game Time"),
             ("variety", "layout-grid", "Game Variety"),
+            ("specific", "gamepad", "Specific Game"),
             ("settings", "settings", "Settings"),
         ]
         for index, (key, icon_name, label) in enumerate(nav_items, start=2):
@@ -1157,7 +1331,7 @@ class BadgeCordApp(ctk.CTk):
             self.nav_icon_names[key] = icon_name
 
         account = ctk.CTkFrame(sidebar, fg_color=CARD_ALT, corner_radius=6)
-        account.grid(row=7, column=0, sticky="ew", padx=10, pady=(0, 8))
+        account.grid(row=8, column=0, sticky="ew", padx=10, pady=(0, 8))
         account.grid_columnconfigure(1, weight=1)
         self.avatar_label = ctk.CTkLabel(
             account,
@@ -1186,7 +1360,7 @@ class BadgeCordApp(ctk.CTk):
             text_color=FAINT,
             anchor="w",
         )
-        footer.grid(row=8, column=0, sticky="w", padx=20, pady=(0, 14))
+        footer.grid(row=9, column=0, sticky="w", padx=20, pady=(0, 14))
 
     def _build_main(self) -> None:
         main = ctk.CTkFrame(self, fg_color=BG, corner_radius=0)
@@ -1240,6 +1414,7 @@ class BadgeCordApp(ctk.CTk):
             "overview": OverviewPage(self.page_host, self),
             "time": TimePage(self.page_host, self),
             "variety": VarietyPage(self.page_host, self),
+            "specific": SpecificPage(self.page_host, self),
             "settings": SettingsPage(self.page_host, self),
         }
         for page in self.pages.values():
@@ -1417,6 +1592,9 @@ class BadgeCordApp(ctk.CTk):
         settings = self.pages.get("settings")
         if isinstance(settings, SettingsPage):
             settings.set_library_count(len(self.games))
+        specific = self.pages.get("specific")
+        if isinstance(specific, SpecificPage):
+            specific.search._refresh()
         time_page = self.pages.get("time")
         if isinstance(time_page, TimePage):
             time_page._update_game_match()
@@ -1481,6 +1659,20 @@ class BadgeCordApp(ctk.CTk):
             self.emit("log", ("No cf_clearance cookie set. If Discord returns 403, add one in Settings.", "warn"))
         if not self.games:
             raise ValueError("The game library is still loading. Try again in a moment.")
+
+    def claim_named_time(self, game: Game, hours: float) -> None:
+        page = self.pages["time"]
+        page.hours_var.set(str(hours))
+        page.game_var.set(game.name)
+        self.show_tab("time")
+        self.start_time_claim()
+
+    def claim_named_variety(self, game: Game) -> None:
+        page = self.pages["variety"]
+        page.games_var.set(game.name)
+        page.count_var.set("1")
+        self.show_tab("variety")
+        self.start_variety_claim()
 
     def start_time_claim(self) -> None:
         try:
