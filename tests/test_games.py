@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import unittest
 
-from badgecord.games import parse_games
+from badgecord.games import Game, find_games, parse_games
 
 
 PAYLOAD = [
@@ -45,6 +45,15 @@ class GamesTest(unittest.TestCase):
     def test_rejects_non_array(self) -> None:
         with self.assertRaises(ValueError):
             parse_games(json.dumps({"id": "1"}))
+
+    def test_find_games_prefers_exact_name(self) -> None:
+        games = [
+            Game("1", "Fallout 4 New Vegas", "falloutnv.exe"),
+            Game("2", "Fallout 4", "fallout4.exe"),
+        ]
+        self.assertEqual(find_games(games, "fallout 4")[0].name, "Fallout 4")
+        self.assertEqual(find_games(games, "NEW VEGAS")[0].name, "Fallout 4 New Vegas")
+        self.assertEqual(find_games(games, "  "), [])
 
 
 if __name__ == "__main__":

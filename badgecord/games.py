@@ -134,5 +134,16 @@ def pick_games(games: Iterable[Game], count: int) -> list[Game]:
     return random.sample(pool, count) if count else []
 
 
+def find_games(games: Iterable[Game], query: str, limit: int = 8) -> list[Game]:
+    """Return exact name matches first, then substring matches."""
+    needle = query.strip().casefold()
+    if not needle:
+        return []
+    pool = list(games)
+    exact = [game for game in pool if game.name.casefold() == needle]
+    partial = [game for game in pool if needle in game.name.casefold() and game not in exact]
+    return (exact + partial)[:limit]
+
+
 def preview_games(games: Iterable[Game], count: int = 6) -> list[str]:
     return [game.name for game in pick_games(games, min(count, 6))]

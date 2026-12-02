@@ -28,7 +28,9 @@ class Config:
     last_tab: str = "overview"
     last_hours: str = "1000"
     last_time_games: str = "1"
+    last_time_game: str = ""
     last_variety_count: str = "100"
+    last_variety_games: str = ""
     last_variety_seconds: str = "60"
 
     @classmethod

@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageOps
 from .autodetect import find_tokens
 from .config import Config
 from .fingerprint import generate_fingerprint
-from .games import Game, load_games, pick_games
+from .games import Game, find_games, load_games, pick_games
 from .paths import data_dir, log_path
 from .science import (
     DiscordAPI,
@@ -420,6 +420,30 @@ class TimePage(Page):
         self.games_entry.grid(row=0, column=1, sticky="e")
         self.games_var.trace_add("write", lambda *_: self._update_summary())
 
+        specific = ctk.CTkFrame(form, fg_color="transparent")
+        specific.pack(fill="x", padx=20, pady=(10, 0))
+        specific.grid_columnconfigure(0, weight=1)
+        ctk.CTkLabel(
+            specific, text="Specific game", font=font(11, "bold"), text_color=MUTED, anchor="w"
+        ).grid(row=0, column=0, sticky="w")
+        self.game_var = ctk.StringVar(value=app.cfg.last_time_game)
+        ctk.CTkEntry(
+            specific,
+            textvariable=self.game_var,
+            height=32,
+            corner_radius=6,
+            fg_color=FIELD,
+            border_color=BORDER,
+            font=font(11),
+            placeholder_text="e.g. Fallout 4, leave blank for random",
+        ).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        self.game_match_label = ctk.CTkLabel(
+            specific, text="", font=font(10), text_color=FAINT, anchor="w"
+        )
+        self.game_match_label.grid(row=2, column=0, columnspan=2, sticky="w", pady=(3, 0))
+        self.game_var.trace_add("write", lambda *_: self._update_game_match())
+        self._update_game_match()
+
         self.summary_label = ctk.CTkLabel(
             form,
             text="",
@@ -495,14 +519,30 @@ class TimePage(Page):
             )
         )
 
-    def values(self) -> tuple[float, int]:
+    def _update_game_match(self) -> None:
+        query = self.game_var.get().strip()
+        if not query:
+            self.game_match_label.configure(text="Random games from the catalogue.")
+            return
+        matches = find_games(self.app.games, query, limit=3)
+        if not matches:
+            self.game_match_label.configure(text="No match yet, random games will be used.", text_color=YELLOW)
+            return
+        names = ", ".join(game.name for game in matches)
+        self.game_match_label.configure(text=f"Match: {names}", text_color=GREEN)
+
+    def values(self) -> tuple[float, int, Game | None]:
         hours = _to_float(self.hours_var.get(), 0)
-        games = _to_int(self.games_var.get(), 1)
+        game_count = _to_int(self.games_var.get(), 1)
         if hours <= 0:
             raise ValueError("Enter a number of hours greater than zero.")
-        if games < 1:
+        if game_count < 1:
             raise ValueError("Spread across at least one game.")
-        return hours, games
+        query = self.game_var.get().strip()
+        picks = find_games(self.app.games, query, limit=1) if query else []
+        if query and not picks:
+            raise ValueError(f"No detectable game matches '{query}'. Check the name or clear the field.")
+        return hours, game_count, picks[0] if picks else None
 
 
 class VarietyPage(Page):
@@ -587,6 +627,30 @@ class VarietyPage(Page):
         )
         self.seconds_entry.grid(row=0, column=1, sticky="e")
         self.seconds_var.trace_add("write", lambda *_: self._update_summary())
+
+        specific = ctk.CTkFrame(form, fg_color="transparent")
+        specific.pack(fill="x", padx=20, pady=(10, 0))
+        specific.grid_columnconfigure(0, weight=1)
+        ctk.CTkLabel(
+            specific, text="Specific games", font=font(11, "bold"), text_color=MUTED, anchor="w"
+        ).grid(row=0, column=0, sticky="w")
+        self.games_var = ctk.StringVar(value=app.cfg.last_variety_games)
+        ctk.CTkEntry(
+            specific,
+            textvariable=self.games_var,
+            height=32,
+            corner_radius=6,
+            fg_color=FIELD,
+            border_color=BORDER,
+            font=font(11),
+            placeholder_text="e.g. Fallout 4, Skyrim, leave blank for random",
+        ).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        self.game_match_label = ctk.CTkLabel(
+            specific, text="", font=font(10), text_color=FAINT, anchor="w"
+        )
+        self.game_match_label.grid(row=2, column=0, columnspan=2, sticky="w", pady=(3, 0))
+        self.games_var.trace_add("write", lambda *_: self._update_game_match())
+        self._update_game_match()
 
         self.summary_label = ctk.CTkLabel(
             form,
@@ -687,14 +751,45 @@ class VarietyPage(Page):
             )
         )
 
-    def values(self) -> tuple[int, int]:
+    def _matched_games(self) -> list[Game]:
+        resolved: list[Game] = []
+        seen: set[str] = set()
+        for name in self.games_var.get().split(","):
+            name = name.strip()
+            if not name:
+                continue
+            matches = find_games(self.app.games, name, limit=1)
+            if matches and matches[0].id not in seen:
+                resolved.append(matches[0])
+                seen.add(matches[0].id)
+        return resolved
+
+    def _update_game_match(self) -> None:
+        query = self.games_var.get().strip()
+        matches = self._matched_games()
+        if matches:
+            names = ", ".join(game.name for game in matches[:3])
+            suffix = "..." if len(matches) > 3 else ""
+            self.game_match_label.configure(text=f"{len(matches)} specific: {names}{suffix}", text_color=GREEN)
+        elif query:
+            self.game_match_label.configure(
+                text="No matches yet, random games will be used.", text_color=YELLOW
+            )
+        else:
+            self.game_match_label.configure(text="Random games from the catalogue.", text_color=FAINT)
+
+    def values(self) -> tuple[int, int, list[Game]]:
         count = _to_int(self.count_var.get(), 0)
         seconds = _to_int(self.seconds_var.get(), 60)
         if count < 1:
             raise ValueError("Pick at least one game.")
         if seconds < 1:
             raise ValueError("Session length must be at least one second.")
-        return count, seconds
+        query = self.games_var.get().strip()
+        named = self._matched_games()
+        if query and not named:
+            raise ValueError(f"No detectable games match '{query}'. Check the names or clear the field.")
+        return count, seconds, named
 
 
 class SettingsPage(Page):
@@ -1322,8 +1417,12 @@ class BadgeCordApp(ctk.CTk):
         settings = self.pages.get("settings")
         if isinstance(settings, SettingsPage):
             settings.set_library_count(len(self.games))
+        time_page = self.pages.get("time")
+        if isinstance(time_page, TimePage):
+            time_page._update_game_match()
         variety = self.pages.get("variety")
         if isinstance(variety, VarietyPage):
+            variety._update_game_match()
             variety._update_summary()
 
     # ------------------------------------------------------------- tasks
@@ -1386,7 +1485,7 @@ class BadgeCordApp(ctk.CTk):
     def start_time_claim(self) -> None:
         try:
             self._ensure_ready()
-            hours, game_count = self.pages["time"].values()
+            hours, game_count, named_game = self.pages["time"].values()
         except Exception as exc:  # noqa: BLE001
             messagebox.showerror("badgecord", str(exc))
             return
@@ -1424,7 +1523,7 @@ class BadgeCordApp(ctk.CTk):
             api.sync_session()
             profile = api.fetch_me(with_analytics=True)
             self.emit("account", profile)
-            games = pick_games(self.games, game_count)
+            games = [named_game] if named_game else pick_games(self.games, game_count)
             self.emit(
                 "log",
                 (f"Crediting {hours:,.0f}h across {len(games)} games…", "info"),
@@ -1448,6 +1547,7 @@ class BadgeCordApp(ctk.CTk):
             self.emit("log", (result, "ok"))
             self.cfg.last_hours = str(hours)
             self.cfg.last_time_games = str(game_count)
+            self.cfg.last_time_game = self.pages["time"].game_var.get()
             self.cfg.save()
 
         self.run_task("time", work, on_done=done)
@@ -1455,7 +1555,7 @@ class BadgeCordApp(ctk.CTk):
     def start_variety_claim(self) -> None:
         try:
             self._ensure_ready()
-            count, seconds = self.pages["variety"].values()
+            count, seconds, named_games = self.pages["variety"].values()
         except Exception as exc:  # noqa: BLE001
             messagebox.showerror("badgecord", str(exc))
             return
@@ -1480,7 +1580,11 @@ class BadgeCordApp(ctk.CTk):
             api.sync_session()
             profile = api.fetch_me(with_analytics=True)
             self.emit("account", profile)
-            games = pick_games(self.games, count)
+            games = list(named_games[:count])
+            if len(games) < count:
+                used = {game.id for game in games}
+                rest = [game for game in self.games if game.id not in used]
+                games.extend(pick_games(rest, count - len(games)))
             self.emit("log", (f"Marking {len(games):,} games as played…", "info"))
             sent = api.claim_variety(
                 games,
@@ -1501,6 +1605,7 @@ class BadgeCordApp(ctk.CTk):
             self.emit("log", (result, "ok"))
             self.cfg.last_variety_count = str(count)
             self.cfg.last_variety_seconds = str(seconds)
+            self.cfg.last_variety_games = self.pages["variety"].games_var.get()
             self.cfg.save()
 
         self.run_task("variety", work, on_done=done)
@@ -1590,8 +1695,10 @@ class BadgeCordApp(ctk.CTk):
         try:
             self.cfg.last_hours = self.pages["time"].hours_var.get()
             self.cfg.last_time_games = self.pages["time"].games_var.get()
+            self.cfg.last_time_game = self.pages["time"].game_var.get()
             self.cfg.last_variety_count = self.pages["variety"].count_var.get()
             self.cfg.last_variety_seconds = self.pages["variety"].seconds_var.get()
+            self.cfg.last_variety_games = self.pages["variety"].games_var.get()
             self.cfg.save()
         except Exception:  # noqa: BLE001
             pass
