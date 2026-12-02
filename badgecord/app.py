@@ -31,21 +31,26 @@ from .science import (
 
 
 # --------------------------------------------------------------------- palette
-BG = "#0B0D12"
-SIDEBAR = "#0E1118"
-CARD = "#141821"
-CARD_ALT = "#181E2A"
-FIELD = "#0F131C"
-BORDER = "#242B3A"
-TEXT = "#EEF0F7"
-MUTED = "#8D95AA"
-FAINT = "#5D6478"
+BG = "#313338"
+SIDEBAR = "#1E1F22"
+CARD = "#2B2D31"
+CARD_ALT = "#232428"
+FIELD = "#1E1F22"
+BORDER = "#3F4147"
+TEXT = "#F2F3F5"
+MUTED = "#B5BAC1"
+FAINT = "#949BA4"
 ACCENT = "#5865F2"
 ACCENT_HOVER = "#4752C4"
+ACCENT_SOFT = "#3C427A"
+SECONDARY = "#4E5058"
+SECONDARY_HOVER = "#5A5D66"
+SELECTED = "#35373C"
 GREEN = "#23A55A"
 YELLOW = "#F0B232"
 RED = "#F23F43"
-BLURPLE_SOFT = "#2A3170"
+VARIETY = "#949CF7"
+VARIETY_HOVER = "#7A82F5"
 
 FONT_FAMILY = "Segoe UI"
 if __import__("sys").platform == "darwin":
@@ -95,18 +100,16 @@ class Page(ctk.CTkScrollableFrame):
 
     def header(self, title: str, subtitle: str) -> None:
         ctk.CTkLabel(
-            self, text=title, font=font(28, "bold"), text_color=TEXT, anchor="w"
-        ).pack(fill="x", padx=30, pady=(26, 0))
+            self, text=title, font=font(26, "bold"), text_color=TEXT, anchor="w"
+        ).pack(fill="x", padx=24, pady=(24, 0))
         ctk.CTkLabel(
-            self, text=subtitle, font=font(13), text_color=MUTED, anchor="w", justify="left"
-        ).pack(fill="x", padx=30, pady=(4, 18))
+            self, text=subtitle, font=font(12), text_color=MUTED, anchor="w", justify="left"
+        ).pack(fill="x", padx=24, pady=(4, 18))
 
     def card(self, **kwargs) -> ctk.CTkFrame:
         options = {
             "fg_color": CARD,
-            "corner_radius": 16,
-            "border_width": 1,
-            "border_color": BORDER,
+            "corner_radius": 6,
         }
         options.update(kwargs)
         return ctk.CTkFrame(self, **options)
@@ -114,8 +117,8 @@ class Page(ctk.CTkScrollableFrame):
     def make_progress(self, parent) -> None:
         self.progress_bar = ctk.CTkProgressBar(
             parent,
-            height=8,
-            corner_radius=4,
+            height=6,
+            corner_radius=3,
             progress_color=ACCENT,
             fg_color=FIELD,
         )
@@ -143,60 +146,11 @@ class OverviewPage(Page):
         super().__init__(master, app, "overview")
         self.header(
             "Overview",
-            "A cleaner way to grow your Discord Game Time and Game Variety badges.",
+            "Game Time and Game Variety telemetry, sent the way Discord expects it.",
         )
 
-        hero = self.card(fg_color=CARD_ALT)
-        hero.pack(fill="x", padx=30, pady=(0, 16))
-        hero.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(
-            hero,
-            text="Real telemetry. Native shape.",
-            font=font(21, "bold"),
-            text_color=TEXT,
-            anchor="w",
-        ).grid(row=0, column=0, sticky="w", padx=24, pady=(22, 2))
-        ctk.CTkLabel(
-            hero,
-            text=(
-                "Discord credits playtime from 5-minute game heartbeats. badgecord replays "
-                "that exact session shape instead of sending one oversized heartbeat, "
-                "which is what the old tools got wrong."
-            ),
-            font=font(13),
-            text_color=MUTED,
-            anchor="w",
-            justify="left",
-            wraplength=720,
-        ).grid(row=1, column=0, sticky="w", padx=24, pady=(0, 18))
-        actions = ctk.CTkFrame(hero, fg_color="transparent")
-        actions.grid(row=2, column=0, sticky="w", padx=24, pady=(0, 22))
-        ctk.CTkButton(
-            actions,
-            text="Add playtime",
-            font=font(13, "bold"),
-            fg_color=ACCENT,
-            hover_color=ACCENT_HOVER,
-            height=38,
-            corner_radius=10,
-            command=lambda: app.show_tab("time"),
-        ).pack(side="left", padx=(0, 8))
-        ctk.CTkButton(
-            actions,
-            text="Add games",
-            font=font(13, "bold"),
-            fg_color="transparent",
-            hover_color=CARD,
-            border_width=1,
-            border_color=BORDER,
-            text_color=TEXT,
-            height=38,
-            corner_radius=10,
-            command=lambda: app.show_tab("variety"),
-        ).pack(side="left")
-
         badges = ctk.CTkFrame(self, fg_color="transparent")
-        badges.pack(fill="x", padx=30, pady=(0, 16))
+        badges.pack(fill="x", padx=24, pady=(0, 12))
         badges.grid_columnconfigure((0, 1), weight=1)
 
         self._badge_card(
@@ -205,7 +159,7 @@ class OverviewPage(Page):
             icon="clock",
             title="Game Time",
             description="Total hours across every detectable desktop game.",
-            action="Claim hours",
+            action="Add hours",
             command=lambda: app.show_tab("time"),
             accent=ACCENT,
         )
@@ -215,64 +169,66 @@ class OverviewPage(Page):
             icon="layout-grid",
             title="Game Variety",
             description="Unique games Discord recognises as played.",
-            action="Claim games",
+            action="Add games",
             command=lambda: app.show_tab("variety"),
-            accent="#9B6DFF",
+            accent=VARIETY,
         )
 
         status = self.card()
-        status.pack(fill="x", padx=30, pady=(0, 16))
+        status.pack(fill="x", padx=24, pady=(0, 12))
         status.grid_columnconfigure(1, weight=1)
         self.overview_avatar = ctk.CTkLabel(
             status,
             text="",
-            image=icon_image("user", MUTED, 22),
-            width=44,
-            height=44,
-            fg_color=CARD_ALT,
-            corner_radius=22,
+            image=icon_image("user", MUTED, 20),
+            width=40,
+            height=40,
+            fg_color=SECONDARY,
+            corner_radius=20,
         )
-        self.overview_avatar.grid(row=0, column=0, padx=(22, 10), pady=(18, 0), sticky="w")
+        self.overview_avatar.grid(row=0, column=0, rowspan=2, padx=(16, 12), pady=12, sticky="w")
         self.connection_label = ctk.CTkLabel(
             status,
             text="Not connected",
-            font=font(15, "bold"),
+            font=font(14, "bold"),
             text_color=TEXT,
             anchor="w",
         )
-        self.connection_label.grid(row=0, column=1, sticky="w", pady=(18, 0))
+        self.connection_label.grid(row=0, column=1, sticky="w", pady=(14, 0))
         self.connection_meta = ctk.CTkLabel(
             status,
             text="Add your account token in Settings to get started.",
-            font=font(12),
+            font=font(11),
             text_color=MUTED,
             anchor="w",
         )
-        self.connection_meta.grid(row=1, column=1, sticky="w", pady=(1, 18))
+        self.connection_meta.grid(row=1, column=1, sticky="w", pady=(2, 14))
         ctk.CTkButton(
             status,
             text="Settings",
-            font=font(12, "bold"),
-            width=92,
+            font=font(11, "bold"),
+            width=86,
             height=32,
-            corner_radius=9,
-            fg_color="transparent",
-            border_width=1,
-            border_color=BORDER,
+            corner_radius=6,
+            fg_color=SECONDARY,
+            hover_color=SECONDARY_HOVER,
             text_color=TEXT,
-            hover_color=CARD_ALT,
             command=lambda: app.show_tab("settings"),
-        ).grid(row=0, column=2, rowspan=2, padx=22, pady=18)
+        ).grid(row=0, column=2, rowspan=2, padx=16, pady=14)
 
-        note = self.card(fg_color="#121722")
-        note.pack(fill="x", padx=30, pady=(0, 26))
+        note = self.card(fg_color=CARD_ALT)
+        note.pack(fill="x", padx=24, pady=(0, 24))
+        note.grid_columnconfigure(1, weight=1)
+        ctk.CTkLabel(
+            note, text="", image=icon_image("info", YELLOW, 16)
+        ).grid(row=0, column=0, padx=(16, 8), pady=(14, 0), sticky="nw")
         ctk.CTkLabel(
             note,
             text="Before you start",
-            font=font(13, "bold"),
+            font=font(12, "bold"),
             text_color=YELLOW,
             anchor="w",
-        ).pack(fill="x", padx=22, pady=(16, 2))
+        ).grid(row=0, column=1, sticky="w", pady=(14, 0))
         ctk.CTkLabel(
             note,
             text=(
@@ -280,47 +236,45 @@ class OverviewPage(Page):
                 "Badge progress syncs on Discord's daily analytics cycle, usually within 24–48 hours. "
                 "Game Time only counts play from December 8, 2025 onward."
             ),
-            font=font(12),
+            font=font(11),
             text_color=MUTED,
             anchor="w",
             justify="left",
-            wraplength=760,
-        ).pack(fill="x", padx=22, pady=(0, 16))
+            wraplength=420,
+        ).grid(row=1, column=1, sticky="w", pady=(4, 14))
 
     def _badge_card(self, parent, column, icon, title, description, action, command, accent):
-        card = ctk.CTkFrame(
-            parent,
-            fg_color=CARD,
-            corner_radius=16,
-            border_width=1,
-            border_color=BORDER,
+        card = ctk.CTkFrame(parent, fg_color=CARD, corner_radius=6)
+        card.grid(row=0, column=column, sticky="nsew", padx=(0, 6) if column == 0 else (6, 0))
+        icon_box = ctk.CTkLabel(
+            card, text="", image=icon_image(icon, accent, 20), width=36, height=36,
+            fg_color=CARD_ALT, corner_radius=6,
         )
-        card.grid(row=0, column=column, sticky="nsew", padx=(0, 8) if column == 0 else (8, 0))
-        ctk.CTkLabel(card, text="", image=icon_image(icon, accent, 28)).pack(
-            anchor="w", padx=22, pady=(18, 2)
-        )
-        ctk.CTkLabel(card, text=title, font=font(16, "bold"), text_color=TEXT).pack(
-            anchor="w", padx=22
-        )
+        icon_box.grid(row=0, column=0, padx=(16, 10), pady=(16, 0), sticky="w")
+        ctk.CTkLabel(
+            card, text=title, font=font(14, "bold"), text_color=TEXT, anchor="w"
+        ).grid(row=0, column=1, sticky="w", pady=(16, 0))
         ctk.CTkLabel(
             card,
             text=description,
-            font=font(12),
+            font=font(11),
             text_color=MUTED,
             anchor="w",
             justify="left",
-            wraplength=280,
-        ).pack(fill="x", padx=22, pady=(3, 12))
+            wraplength=230,
+        ).grid(row=1, column=0, columnspan=2, sticky="w", padx=16, pady=(10, 12))
+        hover = ACCENT_HOVER if accent == ACCENT else VARIETY_HOVER
         ctk.CTkButton(
             card,
             text=action,
-            font=font(12, "bold"),
-            height=34,
-            corner_radius=9,
+            font=font(11, "bold"),
+            height=32,
+            width=110,
+            corner_radius=6,
             fg_color=accent,
-            hover_color=ACCENT_HOVER,
+            hover_color=hover,
             command=command,
-        ).pack(anchor="w", padx=22, pady=(0, 20))
+        ).grid(row=2, column=0, columnspan=2, sticky="w", padx=16, pady=(0, 16))
 
     def set_account(self, profile: dict | None) -> None:
         if not profile:
@@ -356,9 +310,9 @@ class OverviewPage(Page):
                 response = requests.get(avatar_url, timeout=5)
                 response.raise_for_status()
                 image = Image.open(io.BytesIO(response.content))
-                image = ImageOps.fit(image, (44, 44), method=Image.LANCZOS)
+                image = ImageOps.fit(image, (40, 40), method=Image.LANCZOS)
                 
-                photo = ctk.CTkImage(image, size=(44, 44))
+                photo = ctk.CTkImage(image, size=(40, 40))
                 self.app.after(0, lambda: self.overview_avatar.configure(image=photo, text="", fg_color="transparent"))
             except Exception:
                 pass
@@ -378,30 +332,30 @@ class TimePage(Page):
         )
 
         self.limit_label = ctk.CTkLabel(
-            self, text="", font=font(12), text_color=MUTED, anchor="w"
+            self, text="", font=font(11), text_color=FAINT, anchor="w"
         )
-        self.limit_label.pack(fill="x", padx=30, pady=(0, 12))
+        self.limit_label.pack(fill="x", padx=24, pady=(0, 10))
         self.refresh_limit()
 
         form = self.card()
-        form.pack(fill="x", padx=30, pady=(0, 16))
+        form.pack(fill="x", padx=24, pady=(0, 12))
 
         top = ctk.CTkFrame(form, fg_color="transparent")
-        top.pack(fill="x", padx=22, pady=(20, 0))
+        top.pack(fill="x", padx=20, pady=(18, 0))
         top.grid_columnconfigure(1, weight=1)
-        ctk.CTkLabel(top, text="Hours to add", font=font(13, "bold"), text_color=TEXT).grid(
+        ctk.CTkLabel(top, text="Hours to add", font=font(12, "bold"), text_color=TEXT).grid(
             row=0, column=0, sticky="w"
         )
         self.hours_var = ctk.StringVar(value=app.cfg.last_hours or "1000")
         self.hours_entry = ctk.CTkEntry(
             top,
             textvariable=self.hours_var,
-            width=140,
-            height=38,
-            corner_radius=10,
+            width=130,
+            height=36,
+            corner_radius=6,
             fg_color=FIELD,
             border_color=BORDER,
-            font=font(15, "bold"),
+            font=font(14, "bold"),
         )
         self.hours_entry.grid(row=0, column=2, sticky="e")
         self.hours_slider = ctk.CTkSlider(
@@ -420,40 +374,40 @@ class TimePage(Page):
         self.hours_var.trace_add("write", lambda *_: self._update_summary())
 
         presets = ctk.CTkFrame(form, fg_color="transparent")
-        presets.pack(fill="x", padx=22, pady=(12, 0))
+        presets.pack(fill="x", padx=20, pady=(12, 0))
         for hours in (100, 500, 1000, 2500, 5000, 9999):
             ctk.CTkButton(
                 presets,
                 text=f"{hours:,}h",
-                font=font(11, "bold"),
-                width=70,
-                height=28,
-                corner_radius=8,
-                fg_color=CARD_ALT,
-                hover_color=BLURPLE_SOFT,
-                text_color=MUTED,
+                font=font(11),
+                width=64,
+                height=26,
+                corner_radius=6,
+                fg_color=SECONDARY,
+                hover_color=SECONDARY_HOVER,
+                text_color=TEXT,
                 command=lambda value=hours: self._set_hours(value),
             ).pack(side="left", padx=(0, 6))
 
         divider = ctk.CTkFrame(form, height=1, fg_color=BORDER)
-        divider.pack(fill="x", padx=22, pady=(18, 0))
+        divider.pack(fill="x", padx=20, pady=(16, 0))
 
         bottom = ctk.CTkFrame(form, fg_color="transparent")
-        bottom.pack(fill="x", padx=22, pady=(16, 20))
+        bottom.pack(fill="x", padx=20, pady=(14, 16))
         bottom.grid_columnconfigure(1, weight=1)
         ctk.CTkLabel(
-            bottom, text="Spread across games", font=font(13, "bold"), text_color=TEXT
+            bottom, text="Spread across games", font=font(12, "bold"), text_color=TEXT
         ).grid(row=0, column=0, sticky="w")
         self.games_var = ctk.StringVar(value=app.cfg.last_time_games or "1")
         self.games_entry = ctk.CTkEntry(
             bottom,
             textvariable=self.games_var,
-            width=90,
-            height=36,
-            corner_radius=10,
+            width=84,
+            height=34,
+            corner_radius=6,
             fg_color=FIELD,
             border_color=BORDER,
-            font=font(13, "bold"),
+            font=font(12, "bold"),
         )
         self.games_entry.grid(row=0, column=1, sticky="e")
         self.games_var.trace_add("write", lambda *_: self._update_summary())
@@ -461,37 +415,37 @@ class TimePage(Page):
         self.summary_label = ctk.CTkLabel(
             form,
             text="",
-            font=font(12),
-            text_color=MUTED,
+            font=font(11),
+            text_color=FAINT,
             anchor="w",
             justify="left",
         )
-        self.summary_label.pack(fill="x", padx=22, pady=(0, 18))
+        self.summary_label.pack(fill="x", padx=20, pady=(0, 14))
 
         self.start_button = ctk.CTkButton(
             self,
             text="Start Game Time claim",
-            font=font(14, "bold"),
-            height=46,
-            corner_radius=12,
+            font=font(12, "bold"),
+            height=40,
+            corner_radius=6,
             fg_color=ACCENT,
             hover_color=ACCENT_HOVER,
             command=app.start_time_claim,
         )
-        self.start_button.pack(fill="x", padx=30, pady=(0, 16))
+        self.start_button.pack(fill="x", padx=24, pady=(0, 12))
 
         progress = self.card()
-        progress.pack(fill="x", padx=30, pady=(0, 26))
+        progress.pack(fill="x", padx=24, pady=(0, 24))
         self.make_progress(progress)
-        self.progress_bar.pack(fill="x", padx=22, pady=(18, 8))
+        self.progress_bar.pack(fill="x", padx=20, pady=(16, 6))
         self.status_label = ctk.CTkLabel(
             progress,
             text="Idle. Nothing has been sent yet.",
-            font=font(12),
+            font=font(11),
             text_color=MUTED,
             anchor="w",
         )
-        self.status_label.pack(fill="x", padx=22, pady=(0, 18))
+        self.status_label.pack(fill="x", padx=20, pady=(0, 14))
 
         self._update_summary()
 
@@ -552,24 +506,24 @@ class VarietyPage(Page):
         )
 
         form = self.card()
-        form.pack(fill="x", padx=30, pady=(0, 16))
+        form.pack(fill="x", padx=24, pady=(0, 12))
 
         top = ctk.CTkFrame(form, fg_color="transparent")
-        top.pack(fill="x", padx=22, pady=(20, 0))
+        top.pack(fill="x", padx=20, pady=(18, 0))
         top.grid_columnconfigure(1, weight=1)
-        ctk.CTkLabel(top, text="Games to add", font=font(13, "bold"), text_color=TEXT).grid(
+        ctk.CTkLabel(top, text="Games to add", font=font(12, "bold"), text_color=TEXT).grid(
             row=0, column=0, sticky="w"
         )
         self.count_var = ctk.StringVar(value=app.cfg.last_variety_count or "100")
         self.count_entry = ctk.CTkEntry(
             top,
             textvariable=self.count_var,
-            width=140,
-            height=38,
-            corner_radius=10,
+            width=130,
+            height=36,
+            corner_radius=6,
             fg_color=FIELD,
             border_color=BORDER,
-            font=font(15, "bold"),
+            font=font(14, "bold"),
         )
         self.count_entry.grid(row=0, column=2, sticky="e")
         self.count_slider = ctk.CTkSlider(
@@ -577,9 +531,9 @@ class VarietyPage(Page):
             from_=1,
             to=10_000,
             number_of_steps=1000,
-            progress_color="#9B6DFF",
-            button_color="#9B6DFF",
-            button_hover_color="#8657E8",
+            progress_color=VARIETY,
+            button_color=VARIETY,
+            button_hover_color=VARIETY_HOVER,
             fg_color=FIELD,
             command=self._slider_changed,
         )
@@ -588,40 +542,40 @@ class VarietyPage(Page):
         self.count_var.trace_add("write", lambda *_: self._update_summary())
 
         presets = ctk.CTkFrame(form, fg_color="transparent")
-        presets.pack(fill="x", padx=22, pady=(12, 0))
+        presets.pack(fill="x", padx=20, pady=(12, 0))
         for count in (50, 100, 250, 500, 1000, 2500):
             ctk.CTkButton(
                 presets,
                 text=f"{count:,}",
-                font=font(11, "bold"),
-                width=62,
-                height=28,
-                corner_radius=8,
-                fg_color=CARD_ALT,
-                hover_color="#332A5C",
-                text_color=MUTED,
+                font=font(11),
+                width=58,
+                height=26,
+                corner_radius=6,
+                fg_color=SECONDARY,
+                hover_color=SECONDARY_HOVER,
+                text_color=TEXT,
                 command=lambda value=count: self._set_count(value),
             ).pack(side="left", padx=(0, 6))
 
         divider = ctk.CTkFrame(form, height=1, fg_color=BORDER)
-        divider.pack(fill="x", padx=22, pady=(18, 0))
+        divider.pack(fill="x", padx=20, pady=(16, 0))
 
         bottom = ctk.CTkFrame(form, fg_color="transparent")
-        bottom.pack(fill="x", padx=22, pady=(16, 20))
+        bottom.pack(fill="x", padx=20, pady=(14, 16))
         bottom.grid_columnconfigure(1, weight=1)
         ctk.CTkLabel(
-            bottom, text="Session per game (seconds)", font=font(13, "bold"), text_color=TEXT
+            bottom, text="Session per game (seconds)", font=font(12, "bold"), text_color=TEXT
         ).grid(row=0, column=0, sticky="w")
         self.seconds_var = ctk.StringVar(value=app.cfg.last_variety_seconds or "60")
         self.seconds_entry = ctk.CTkEntry(
             bottom,
             textvariable=self.seconds_var,
-            width=90,
-            height=36,
-            corner_radius=10,
+            width=84,
+            height=34,
+            corner_radius=6,
             fg_color=FIELD,
             border_color=BORDER,
-            font=font(13, "bold"),
+            font=font(12, "bold"),
         )
         self.seconds_entry.grid(row=0, column=1, sticky="e")
         self.seconds_var.trace_add("write", lambda *_: self._update_summary())
@@ -629,66 +583,65 @@ class VarietyPage(Page):
         self.summary_label = ctk.CTkLabel(
             form,
             text="",
-            font=font(12),
-            text_color=MUTED,
+            font=font(11),
+            text_color=FAINT,
             anchor="w",
             justify="left",
         )
-        self.summary_label.pack(fill="x", padx=22, pady=(0, 18))
+        self.summary_label.pack(fill="x", padx=20, pady=(0, 14))
 
         fingerprint = self.card(fg_color=CARD_ALT)
-        fingerprint.pack(fill="x", padx=30, pady=(0, 16))
+        fingerprint.pack(fill="x", padx=24, pady=(0, 12))
         fingerprint.grid_columnconfigure(0, weight=1)
         self.fp_label = ctk.CTkLabel(
             fingerprint,
             text="",
-            font=font(12),
+            font=font(11),
             text_color=MUTED,
             anchor="w",
             justify="left",
         )
-        self.fp_label.grid(row=0, column=0, sticky="w", padx=22, pady=(14, 14))
+        self.fp_label.grid(row=0, column=0, sticky="w", padx=16, pady=(12, 12))
         ctk.CTkButton(
             fingerprint,
             text="Generate",
             font=font(11, "bold"),
-            width=88,
+            width=84,
             height=30,
-            corner_radius=8,
-            fg_color="transparent",
-            border_width=1,
-            border_color=BORDER,
+            corner_radius=6,
+            fg_color=SECONDARY,
+            hover_color=SECONDARY_HOVER,
             text_color=TEXT,
-            hover_color=CARD,
             command=app.generate_fingerprint_dialog,
-        ).grid(row=0, column=1, padx=22, pady=14)
+        ).grid(row=0, column=1, padx=16, pady=12)
         self.refresh_fingerprint()
 
         self.start_button = ctk.CTkButton(
             self,
             text="Start Game Variety claim",
-            font=font(14, "bold"),
-            height=46,
-            corner_radius=12,
-            fg_color="#9B6DFF",
-            hover_color="#8657E8",
+            font=font(12, "bold"),
+            height=40,
+            corner_radius=6,
+            fg_color=VARIETY,
+            hover_color=VARIETY_HOVER,
+            text_color=BG,
             command=app.start_variety_claim,
         )
-        self.start_button.pack(fill="x", padx=30, pady=(0, 16))
+        self.start_button.pack(fill="x", padx=24, pady=(0, 12))
 
         progress = self.card()
-        progress.pack(fill="x", padx=30, pady=(0, 26))
+        progress.pack(fill="x", padx=24, pady=(0, 24))
         self.make_progress(progress)
-        self.progress_bar.configure(progress_color="#9B6DFF")
-        self.progress_bar.pack(fill="x", padx=22, pady=(18, 8))
+        self.progress_bar.configure(progress_color=VARIETY)
+        self.progress_bar.pack(fill="x", padx=20, pady=(16, 6))
         self.status_label = ctk.CTkLabel(
             progress,
             text="Idle. Nothing has been sent yet.",
-            font=font(12),
+            font=font(11),
             text_color=MUTED,
             anchor="w",
         )
-        self.status_label.pack(fill="x", padx=22, pady=(0, 18))
+        self.status_label.pack(fill="x", padx=20, pady=(0, 14))
 
         self._update_summary()
 
@@ -742,81 +695,79 @@ class SettingsPage(Page):
         self.header("Settings", "Your credentials stay on this machine and only go to Discord.")
 
         account = self.card()
-        account.pack(fill="x", padx=30, pady=(0, 16))
+        account.pack(fill="x", padx=24, pady=(0, 12))
         ctk.CTkLabel(
-            account, text="Account", font=font(16, "bold"), text_color=TEXT, anchor="w"
-        ).pack(fill="x", padx=22, pady=(18, 10))
+            account, text="Account", font=font(14, "bold"), text_color=TEXT, anchor="w"
+        ).pack(fill="x", padx=20, pady=(16, 10))
 
         ctk.CTkLabel(
-            account, text="Discord token", font=font(12, "bold"), text_color=MUTED, anchor="w"
-        ).pack(fill="x", padx=22)
+            account, text="Discord token", font=font(11, "bold"), text_color=MUTED, anchor="w"
+        ).pack(fill="x", padx=20)
         token_row = ctk.CTkFrame(account, fg_color="transparent")
-        token_row.pack(fill="x", padx=22, pady=(5, 8))
+        token_row.pack(fill="x", padx=20, pady=(5, 8))
         token_row.grid_columnconfigure(0, weight=1)
         self.token_entry = ctk.CTkEntry(
             token_row,
-            height=38,
-            corner_radius=10,
+            height=34,
+            corner_radius=6,
             fg_color=FIELD,
             border_color=BORDER,
-            font=font(12),
+            font=font(11),
             show="•",
         )
-        self.token_entry.grid(row=0, column=0, sticky="ew", padx=(0, 7))
+        self.token_entry.grid(row=0, column=0, sticky="ew", padx=(0, 6))
         if app.cfg.token:
             self.token_entry.insert(0, app.cfg.token)
         self.show_button = ctk.CTkButton(
             token_row,
             text="Show",
-            width=66,
-            height=38,
-            corner_radius=10,
-            fg_color=CARD_ALT,
-            hover_color=BLUE_HOVER_SAFE,
-            text_color=MUTED,
-            font=font(11, "bold"),
+            width=64,
+            height=34,
+            corner_radius=6,
+            fg_color=SECONDARY,
+            hover_color=SECONDARY_HOVER,
+            text_color=TEXT,
+            font=font(11),
             command=self._toggle_token,
         )
         self.show_button.grid(row=0, column=1)
 
         ctk.CTkLabel(
-            account, text="cf_clearance cookie", font=font(12, "bold"), text_color=MUTED, anchor="w"
-        ).pack(fill="x", padx=22, pady=(6, 0))
+            account, text="cf_clearance cookie", font=font(11, "bold"), text_color=MUTED, anchor="w"
+        ).pack(fill="x", padx=20, pady=(6, 0))
         self.cookie_entry = ctk.CTkEntry(
             account,
-            height=38,
-            corner_radius=10,
+            height=34,
+            corner_radius=6,
             fg_color=FIELD,
             border_color=BORDER,
-            font=font(12),
+            font=font(11),
             placeholder_text="cf_clearance=...",
         )
-        self.cookie_entry.pack(fill="x", padx=22, pady=(5, 10))
+        self.cookie_entry.pack(fill="x", padx=20, pady=(5, 10))
         if app.cfg.cookie:
             self.cookie_entry.insert(0, app.cfg.cookie)
 
         button_row = ctk.CTkFrame(account, fg_color="transparent")
-        button_row.pack(fill="x", padx=22, pady=(0, 8))
+        button_row.pack(fill="x", padx=20, pady=(0, 8))
         self.auto_button = ctk.CTkButton(
             button_row,
             text="Auto-detect token",
-            font=font(11, "bold"),
-            height=34,
-            corner_radius=9,
-            fg_color="transparent",
-            border_width=1,
-            border_color=BORDER,
+            font=font(11),
+            height=32,
+            corner_radius=6,
+            fg_color=SECONDARY,
+            hover_color=SECONDARY_HOVER,
             text_color=TEXT,
-            hover_color=CARD_ALT,
             command=app.auto_detect_token,
         )
-        self.auto_button.pack(side="left", padx=(0, 7))
+        self.auto_button.pack(side="left", padx=(0, 6))
         self.save_button = ctk.CTkButton(
             button_row,
             text="Save & test",
             font=font(11, "bold"),
-            height=34,
-            corner_radius=9,
+            height=32,
+            corner_radius=6,
             fg_color=ACCENT,
             hover_color=ACCENT_HOVER,
             command=app.save_and_test,
@@ -826,72 +777,70 @@ class SettingsPage(Page):
         self.account_status = ctk.CTkLabel(
             account,
             text="Not verified yet.",
-            font=font(12),
+            font=font(11),
             text_color=MUTED,
             anchor="w",
         )
-        self.account_status.pack(fill="x", padx=22, pady=(0, 18))
+        self.account_status.pack(fill="x", padx=20, pady=(0, 14))
 
         fingerprint = self.card()
-        fingerprint.pack(fill="x", padx=30, pady=(0, 16))
+        fingerprint.pack(fill="x", padx=24, pady=(0, 12))
         ctk.CTkLabel(
             fingerprint,
             text="Executable fingerprint",
-            font=font(16, "bold"),
+            font=font(14, "bold"),
             text_color=TEXT,
             anchor="w",
-        ).pack(fill="x", padx=22, pady=(18, 2))
+        ).pack(fill="x", padx=20, pady=(16, 2))
         ctk.CTkLabel(
             fingerprint,
             text="Optional. Generate from a game .exe to help the Game Variety badge.",
-            font=font(12),
+            font=font(11),
             text_color=MUTED,
             anchor="w",
-        ).pack(fill="x", padx=22, pady=(0, 8))
+        ).pack(fill="x", padx=20, pady=(0, 8))
         fp_row = ctk.CTkFrame(fingerprint, fg_color="transparent")
-        fp_row.pack(fill="x", padx=22, pady=(0, 18))
+        fp_row.pack(fill="x", padx=20, pady=(0, 14))
         fp_row.grid_columnconfigure(0, weight=1)
         self.fp_entry = ctk.CTkEntry(
             fp_row,
-            height=36,
-            corner_radius=10,
+            height=34,
+            corner_radius=6,
             fg_color=FIELD,
             border_color=BORDER,
             font=font(11),
             placeholder_text="optional base64 fingerprint",
         )
-        self.fp_entry.grid(row=0, column=0, sticky="ew", padx=(0, 7))
+        self.fp_entry.grid(row=0, column=0, sticky="ew", padx=(0, 6))
         if app.cfg.fingerprint:
             self.fp_entry.insert(0, app.cfg.fingerprint)
         ctk.CTkButton(
             fp_row,
             text="From .exe",
-            font=font(11, "bold"),
-            width=86,
-            height=36,
-            corner_radius=10,
-            fg_color="transparent",
-            border_width=1,
-            border_color=BORDER,
+            font=font(11),
+            width=84,
+            height=34,
+            corner_radius=6,
+            fg_color=SECONDARY,
+            hover_color=SECONDARY_HOVER,
             text_color=TEXT,
-            hover_color=CARD_ALT,
             command=app.generate_fingerprint_dialog,
         ).grid(row=0, column=1)
 
         client = self.card()
-        client.pack(fill="x", padx=30, pady=(0, 16))
+        client.pack(fill="x", padx=24, pady=(0, 12))
         ctk.CTkLabel(
-            client, text="Client details", font=font(16, "bold"), text_color=TEXT, anchor="w"
-        ).pack(fill="x", padx=22, pady=(18, 10))
+            client, text="Client details", font=font(14, "bold"), text_color=TEXT, anchor="w"
+        ).pack(fill="x", padx=20, pady=(16, 10))
         grid = ctk.CTkFrame(client, fg_color="transparent")
-        grid.pack(fill="x", padx=22, pady=(0, 14))
+        grid.pack(fill="x", padx=20, pady=(0, 14))
         grid.grid_columnconfigure((1, 3), weight=1)
 
         ctk.CTkLabel(grid, text="Locale", font=font(12), text_color=MUTED).grid(
             row=0, column=0, sticky="w", padx=(0, 8)
         )
         self.locale_entry = ctk.CTkEntry(
-            grid, height=34, corner_radius=9, fg_color=FIELD, border_color=BORDER, font=font(12)
+            grid, height=32, corner_radius=6, fg_color=FIELD, border_color=BORDER, font=font(11)
         )
         self.locale_entry.grid(row=0, column=1, sticky="ew", padx=(0, 16))
         self.locale_entry.insert(0, app.cfg.locale)
@@ -900,7 +849,7 @@ class SettingsPage(Page):
             row=0, column=2, sticky="w", padx=(0, 8)
         )
         self.timezone_entry = ctk.CTkEntry(
-            grid, height=34, corner_radius=9, fg_color=FIELD, border_color=BORDER, font=font(12)
+            grid, height=32, corner_radius=6, fg_color=FIELD, border_color=BORDER, font=font(11)
         )
         self.timezone_entry.grid(row=0, column=3, sticky="ew")
         self.timezone_entry.insert(0, app.cfg.timezone)
@@ -909,7 +858,7 @@ class SettingsPage(Page):
             row=1, column=0, sticky="w", padx=(0, 8), pady=(10, 0)
         )
         self.delay_entry = ctk.CTkEntry(
-            grid, height=34, corner_radius=9, fg_color=FIELD, border_color=BORDER, font=font(12)
+            grid, height=32, corner_radius=6, fg_color=FIELD, border_color=BORDER, font=font(11)
         )
         self.delay_entry.grid(row=1, column=1, sticky="ew", padx=(0, 16), pady=(10, 0))
         self.delay_entry.insert(0, str(app.cfg.batch_delay))
@@ -928,46 +877,44 @@ class SettingsPage(Page):
             self.cordapi_switch.select()
 
         data = self.card()
-        data.pack(fill="x", padx=30, pady=(0, 16))
+        data.pack(fill="x", padx=24, pady=(0, 12))
         data.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
-            data, text="Game library", font=font(16, "bold"), text_color=TEXT, anchor="w"
-        ).grid(row=0, column=0, sticky="w", padx=22, pady=(18, 2))
+            data, text="Game library", font=font(14, "bold"), text_color=TEXT, anchor="w"
+        ).grid(row=0, column=0, sticky="w", padx=20, pady=(16, 2))
         self.library_label = ctk.CTkLabel(
             data,
             text=f"{len(app.games):,} detectable games loaded",
-            font=font(12),
+            font=font(11),
             text_color=MUTED,
             anchor="w",
         )
-        self.library_label.grid(row=1, column=0, sticky="w", padx=22, pady=(0, 18))
+        self.library_label.grid(row=1, column=0, sticky="w", padx=20, pady=(0, 14))
         ctk.CTkButton(
             data,
             text="Refresh library",
-            font=font(11, "bold"),
-            width=116,
-            height=34,
-            corner_radius=9,
-            fg_color="transparent",
-            border_width=1,
-            border_color=BORDER,
+            font=font(11),
+            width=112,
+            height=32,
+            corner_radius=6,
+            fg_color=SECONDARY,
+            hover_color=SECONDARY_HOVER,
             text_color=TEXT,
-            hover_color=CARD_ALT,
             command=app.refresh_library,
-        ).grid(row=0, column=1, rowspan=2, padx=22, pady=18)
+        ).grid(row=0, column=1, rowspan=2, padx=20, pady=14)
 
-        warning = self.card(fg_color="#211620")
-        warning.pack(fill="x", padx=30, pady=(0, 26))
+        warning = self.card(fg_color="#2B2529")
+        warning.pack(fill="x", padx=24, pady=(0, 24))
         ctk.CTkLabel(
             warning,
             text="⚠  This uses Discord's internal API and breaks Discord's Terms of Service. "
             "Use an account you can afford to lose. Progress can take 24–48 hours to appear.",
-            font=font(12),
+            font=font(11),
             text_color="#D9A7B0",
             anchor="w",
             justify="left",
-            wraplength=760,
-        ).pack(fill="x", padx=22, pady=16)
+            wraplength=420,
+        ).pack(fill="x", padx=20, pady=14)
 
     def refresh_fingerprint_value(self) -> None:
         if self.app.cfg.fingerprint:
@@ -998,9 +945,6 @@ class SettingsPage(Page):
         self.library_label.configure(text=f"{count:,} detectable games loaded")
 
 
-BLUE_HOVER_SAFE = "#202737"
-
-
 # --------------------------------------------------------------------- helpers
 def _to_int(value: str, default: int) -> int:
     try:
@@ -1024,8 +968,8 @@ class BadgeCordApp(ctk.CTk):
         super().__init__(fg_color=BG)
 
         self.title("badgecord")
-        self.geometry("1220x800")
-        self.minsize(1040, 720)
+        self.geometry("1140x740")
+        self.minsize(960, 640)
         self.configure(fg_color=BG)
 
         self.cfg_data = Config.load()
@@ -1053,26 +997,26 @@ class BadgeCordApp(ctk.CTk):
 
     # ------------------------------------------------------------- layout
     def _build_sidebar(self) -> None:
-        sidebar = ctk.CTkFrame(self, width=238, corner_radius=0, fg_color=SIDEBAR)
+        sidebar = ctk.CTkFrame(self, width=220, corner_radius=0, fg_color=SIDEBAR)
         sidebar.grid(row=0, column=0, sticky="nsw")
         sidebar.grid_propagate(False)
         sidebar.grid_rowconfigure(6, weight=1)
 
         logo = ctk.CTkFrame(sidebar, fg_color="transparent")
-        logo.grid(row=0, column=0, sticky="ew", padx=22, pady=(26, 4))
+        logo.grid(row=0, column=0, sticky="ew", padx=16, pady=(20, 4))
         ctk.CTkLabel(
             logo,
             text="",
-            image=icon_image("shield", ACCENT, 22),
-            width=36,
-            height=36,
-            fg_color=BLURPLE_SOFT,
-            corner_radius=10,
+            image=icon_image("shield", ACCENT, 18),
+            width=32,
+            height=32,
+            fg_color=ACCENT_SOFT,
+            corner_radius=6,
         ).pack(side="left", padx=(0, 10))
         logo_text = ctk.CTkFrame(logo, fg_color="transparent")
         logo_text.pack(side="left")
         ctk.CTkLabel(
-            logo_text, text="badgecord", font=font(17, "bold"), text_color=TEXT, anchor="w"
+            logo_text, text="badgecord", font=font(16, "bold"), text_color=TEXT, anchor="w"
         ).pack(anchor="w")
         ctk.CTkLabel(
             logo_text, text="discord badge toolkit", font=font(10), text_color=FAINT, anchor="w"
@@ -1080,7 +1024,7 @@ class BadgeCordApp(ctk.CTk):
 
         ctk.CTkLabel(
             sidebar, text="WORKSPACE", font=font(10, "bold"), text_color=FAINT, anchor="w"
-        ).grid(row=1, column=0, sticky="w", padx=26, pady=(24, 6))
+        ).grid(row=1, column=0, sticky="w", padx=20, pady=(24, 6))
 
         self.nav_buttons: dict[str, ctk.CTkButton] = {}
         self.nav_icon_names: dict[str, str] = {}
@@ -1094,54 +1038,52 @@ class BadgeCordApp(ctk.CTk):
             button = ctk.CTkButton(
                 sidebar,
                 text=f"  {label}",
-                image=icon_image(icon_name, MUTED, 17),
+                image=icon_image(icon_name, MUTED, 16),
                 compound="left",
-                font=font(13, "bold"),
-                height=42,
-                corner_radius=10,
+                font=font(12),
+                height=38,
+                corner_radius=6,
                 anchor="w",
                 fg_color="transparent",
                 hover_color=CARD,
                 text_color=MUTED,
                 command=lambda tab=key: self.show_tab(tab),
             )
-            button.grid(row=index, column=0, sticky="ew", padx=14, pady=2)
+            button.grid(row=index, column=0, sticky="ew", padx=10, pady=1)
             self.nav_buttons[key] = button
             self.nav_icon_names[key] = icon_name
 
-        account = ctk.CTkFrame(
-            sidebar, fg_color=CARD, corner_radius=14, border_width=1, border_color=BORDER
-        )
-        account.grid(row=7, column=0, sticky="ew", padx=14, pady=(0, 10))
+        account = ctk.CTkFrame(sidebar, fg_color=CARD_ALT, corner_radius=6)
+        account.grid(row=7, column=0, sticky="ew", padx=10, pady=(0, 8))
         account.grid_columnconfigure(1, weight=1)
         self.avatar_label = ctk.CTkLabel(
             account,
             text="",
-            image=icon_image("user", TEXT, 19),
-            width=38,
-            height=38,
-            fg_color=ACCENT,
-            corner_radius=19,
+            image=icon_image("user", TEXT, 17),
+            width=34,
+            height=34,
+            fg_color=SECONDARY,
+            corner_radius=17,
         )
-        self.avatar_label.grid(row=0, column=0, rowspan=2, padx=(12, 9), pady=12)
+        self.avatar_label.grid(row=0, column=0, rowspan=2, padx=(10, 8), pady=10)
         self.sidebar_name = ctk.CTkLabel(
-            account, text="Not connected", font=font(12, "bold"), text_color=TEXT, anchor="w"
+            account, text="Not connected", font=font(11, "bold"), text_color=TEXT, anchor="w"
         )
-        self.sidebar_name.grid(row=0, column=1, sticky="w", pady=(12, 0))
+        self.sidebar_name.grid(row=0, column=1, sticky="w", pady=(10, 0))
         self.sidebar_meta = ctk.CTkLabel(
             account, text="Add a token", font=font(10), text_color=MUTED, anchor="w"
         )
-        self.sidebar_meta.grid(row=1, column=1, sticky="w", pady=(0, 12))
+        self.sidebar_meta.grid(row=1, column=1, sticky="w", pady=(0, 10))
         self.avatar_url: str | None = None
 
         footer = ctk.CTkLabel(
             sidebar,
             text="v1.0 · local only",
-            font=font(10),
+            font=font(9),
             text_color=FAINT,
             anchor="w",
         )
-        footer.grid(row=8, column=0, sticky="w", padx=26, pady=(0, 18))
+        footer.grid(row=8, column=0, sticky="w", padx=20, pady=(0, 14))
 
     def _build_main(self) -> None:
         main = ctk.CTkFrame(self, fg_color=BG, corner_radius=0)
@@ -1154,28 +1096,26 @@ class BadgeCordApp(ctk.CTk):
         self.page_host.grid_columnconfigure(0, weight=1)
         self.page_host.grid_rowconfigure(0, weight=1)
 
-        log_card = ctk.CTkFrame(
-            main, fg_color=CARD, corner_radius=14, border_width=1, border_color=BORDER, height=150
-        )
-        log_card.grid(row=1, column=0, sticky="ew", padx=30, pady=(0, 20))
+        log_card = ctk.CTkFrame(main, fg_color=FIELD, corner_radius=6, height=118)
+        log_card.grid(row=1, column=0, sticky="ew", padx=24, pady=(0, 16))
         log_card.grid_columnconfigure(0, weight=1)
         log_card.grid_propagate(False)
 
         header = ctk.CTkFrame(log_card, fg_color="transparent")
-        header.grid(row=0, column=0, sticky="ew", padx=18, pady=(10, 0))
+        header.grid(row=0, column=0, sticky="ew", padx=14, pady=(8, 0))
         header.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
-            header, text="ACTIVITY", font=font(10, "bold"), text_color=FAINT, anchor="w"
+            header, text="ACTIVITY", font=font(9, "bold"), text_color=FAINT, anchor="w"
         ).grid(row=0, column=0, sticky="w")
         ctk.CTkButton(
             header,
             text="Clear",
-            font=font(10, "bold"),
-            width=54,
-            height=24,
-            corner_radius=7,
+            font=font(10),
+            width=50,
+            height=22,
+            corner_radius=6,
             fg_color="transparent",
-            hover_color=CARD_ALT,
+            hover_color=CARD,
             text_color=MUTED,
             command=self.clear_log,
         ).grid(row=0, column=1)
@@ -1214,15 +1154,15 @@ class BadgeCordApp(ctk.CTk):
         for name, button in self.nav_buttons.items():
             if name == key:
                 button.configure(
-                    fg_color=CARD,
+                    fg_color=SELECTED,
                     text_color=TEXT,
-                    image=icon_image(self.nav_icon_names[name], TEXT, 17),
+                    image=icon_image(self.nav_icon_names[name], TEXT, 16),
                 )
             else:
                 button.configure(
                     fg_color="transparent",
                     text_color=MUTED,
-                    image=icon_image(self.nav_icon_names[name], MUTED, 17),
+                    image=icon_image(self.nav_icon_names[name], MUTED, 16),
                 )
         self.pages[key].on_show()
         if self.cfg_data.last_tab != key:
@@ -1242,9 +1182,9 @@ class BadgeCordApp(ctk.CTk):
                 response = requests.get(avatar_url, timeout=5)
                 response.raise_for_status()
                 image = Image.open(io.BytesIO(response.content))
-                image = ImageOps.fit(image, (38, 38), method=Image.LANCZOS)
+                image = ImageOps.fit(image, (34, 34), method=Image.LANCZOS)
                 
-                photo = ctk.CTkImage(image, size=(38, 38))
+                photo = ctk.CTkImage(image, size=(34, 34))
                 
                 self.after(0, lambda: self.avatar_label.configure(image=photo, text=""))
             except Exception:
@@ -1370,12 +1310,10 @@ class BadgeCordApp(ctk.CTk):
         if profile:
             name = profile.get("global_name") or profile.get("username") or "Discord user"
             user_id = str(profile.get("id") or "")
-            initials = (name[:2] or "?").upper()
-            self.avatar_label.configure(text=initials)
             self.sidebar_name.configure(text=name)
             self.sidebar_meta.configure(text=f"ID {user_id}" if user_id else "Connected", text_color=GREEN)
         else:
-            self.avatar_label.configure(text="?")
+            self.avatar_label.configure(image=icon_image("user", TEXT, 17), text="")
             self.sidebar_name.configure(text="Not connected")
             self.sidebar_meta.configure(text="Add a token", text_color=MUTED)
 
