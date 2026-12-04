@@ -4,7 +4,7 @@
 Spoof Discord's Game Time and Game Variety badges by sending telemetry that looks like real gameplay.
 
 Old tools broke because Discord credits hours from 5-minute heartbeat slices, not one giant claim. This sends the right format.
-
+[![Watch the Badgecord setup tutorial](badgecord-thumbnail.png)](https://youtu.be/Ks-kA5eIiyI)
 <div align="center">
   
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)
