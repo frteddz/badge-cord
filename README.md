@@ -15,8 +15,8 @@ Old tools broke because Discord credits hours from 5-minute heartbeat slices, no
 ## Setup
 
 ```bash
-python3 -m pip install -r requirements.txt
-python3 main.py
+chmod +x run.sh
+./run.sh
 ```
 
 Or use the launcher scripts:
