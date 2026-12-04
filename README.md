@@ -1,8 +1,21 @@
+
 # badgecord
 
 Spoof Discord's Game Time and Game Variety badges by sending telemetry that looks like real gameplay.
 
 Old tools broke because Discord credits hours from 5-minute heartbeat slices, not one giant claim. This sends the right format.
+
+<div align="center">
+  
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
+![Tests](https://img.shields.io/badge/Tests-9%20passing-brightgreen)
+![License](https://img.shields.io/github/license/frteddz/badge-cord)
+
+</div>
+
+> [!WARNING]
+> **Use at your own risk.** Automating telemetry or using user tokens violates [Discord's Terms of Service](https://discord.com/terms) and can get your account **banned**. I take no responsibility for any action taken against your account.
 
 ## What it does
 
@@ -14,14 +27,52 @@ Old tools broke because Discord credits hours from 5-minute heartbeat slices, no
 
 ## Setup
 
+### Prerequisites
+- **Python 3.10+** installed and on your `PATH`
+- **Git** (optional, if cloning the repository)
+
+### 1. Clone or Download the Project
 ```bash
-chmod +x run.sh
-./run.sh
+git clone [https://github.com/frteddz/badge-cord.git](https://github.com/frteddz/badge-cord.git)
+cd badge-cord
 ```
 
-Or use the launcher scripts:
-- `./run.sh` on Linux or macOS
-- `run.bat` on Windows
+### 2. Create a Virtual Environment & Install Dependencies
+Set up a `.venv` environment and install dependencies from `requirements.txt`:
+
+- **Linux / macOS (`bash` / `zsh`):**
+  ```bash
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
+  ```
+- **Linux / macOS (`fish`):**
+  ```fish
+  python3 -m venv .venv
+  source .venv/bin/activate.fish
+  pip install -r requirements.txt
+  ```
+- **Windows (PowerShell / Command Prompt):**
+  ```powershell
+  python -m venv .venv
+  .venv\Scripts\activate
+  pip install -r requirements.txt
+  ```
+
+### 3. Run the App
+Use the launcher script for your OS:
+
+- **Linux / macOS:**
+  ```bash
+  chmod +x run.sh
+  ./run.sh
+  ```
+- **Windows:**
+  ```cmd
+  run.bat
+  ```
+
+*(If you already have `.venv` set up, you can also run `main.py` directly using `.venv/bin/python main.py` on Linux/macOS or `.venv\Scripts\python main.py` on Windows.)*
 
 ## Using it
 
